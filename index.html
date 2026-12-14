@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Sync Tool｜BPM・オフセット推定</title>
 <style>
-:root{--bg:#f7f7f5;--panel:#ffffff;--ink:#1d1d1f;--sub:#5f6368;--line:#d9d9d6;--grid:#ececea;--a:#2f6fdb;--b:#e0662d;--good:#1f9d63;--bad:#c93c3c;--muted:#b9bcc2;--hl:#e8b100}
-@media (prefers-color-scheme:dark){:root{--bg:#141517;--panel:#1d1f22;--ink:#ececec;--sub:#a3a7ad;--line:#34373c;--grid:#2a2d31;--a:#6ea0ff;--b:#ff9a5c;--good:#4cc98d;--bad:#ff6b6b;--muted:#5d6168;--hl:#f2c230}}
+:root{color-scheme:dark;--bg:#0F172A;--panel:#1B2336;--ink:#F8FAFC;--sub:#94A3B8;--line:#475569;--grid:#272F42;--a:#60A5FA;--b:#FB923C;--good:#22C55E;--bad:#F87171;--muted:#64748B;--hl:#FACC15;--cta:#22C55E;--on-cta:#0F172A;--ring:#F8FAFC;--wave:#7C8AA5;--beat:rgba(96,165,250,.32);--bar:rgba(96,165,250,.9);--zero:#FB923C;--chg:#C084FC}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#F8FAFC;--panel:#FFFFFF;--ink:#0F172A;--sub:#475569;--line:#CBD5E1;--grid:#E2E8F0;--a:#2563EB;--b:#C2410C;--good:#15803D;--bad:#B91C1C;--muted:#94A3B8;--hl:#CA8A04;--cta:#15803D;--on-cta:#FFFFFF;--ring:#0F172A;--wave:#8B9BB4;--beat:rgba(37,99,235,.28);--bar:rgba(37,99,235,.85);--zero:#C2410C;--chg:#7E22CE}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 system-ui,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 system-ui,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
 main{max-width:980px;margin:0 auto;padding:32px 20px 80px}
 h1{font-size:26px;margin:0 0 6px;line-height:1.4}
 h2{font-size:19px;margin:52px 0 6px;padding-top:14px;border-top:1px solid var(--line)}
@@ -17,15 +17,15 @@ p{margin:8px 0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 14px 10px;margin:14px 0}
 canvas{width:100%;display:block}
 .ctl{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
-.ctl button{font:inherit;padding:3px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
-.ctl button.on{background:var(--a);color:#fff;border-color:var(--a)}
+.ctl button{font:inherit;min-height:32px;padding:3px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+.ctl button.on{background:var(--a);color:var(--on-cta);border-color:var(--a)}
 .ctl input[type=range]{flex:1;min-width:120px;accent-color:var(--a)}
 code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:var(--grid);padding:1px 5px;border-radius:4px}
 table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
 th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left}
 th{color:var(--sub);font-weight:600}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.note{font-size:13px;color:var(--sub)}
+.note{font-size:14px;color:var(--sub)}
 .flow a{cursor:pointer}
 .flow rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5;transition:stroke .2s}
 .flow a:hover rect{stroke:var(--a)}
@@ -35,33 +35,39 @@ th{color:var(--sub);font-weight:600}
 .flow circle{fill:var(--a)}
 .flow text.n{fill:var(--a);font-size:12px;font-weight:700}
 
-:root{--bg:#f7f7f5;--panel:#ffffff;--ink:#1d1d1f;--sub:#5f6368;--line:#d9d9d6;--grid:#ececea;--a:#2f6fdb;--b:#e0662d;--good:#1f9d63;--bad:#c93c3c;--wave:#8b9bb4;--beat:rgba(47,111,219,.28);--bar:rgba(47,111,219,.85);--zero:#e0662d;--chg:#9b3fd6}
-@media (prefers-color-scheme:dark){:root{--bg:#141517;--panel:#1d1f22;--ink:#ececec;--sub:#a3a7ad;--line:#34373c;--grid:#2a2d31;--a:#6ea0ff;--b:#ff9a5c;--good:#4cc98d;--bad:#ff6b6b;--wave:#7f8da3;--beat:rgba(110,160,255,.3);--bar:rgba(110,160,255,.9);--zero:#ff9a5c;--chg:#c48bff}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
-.card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
-.card h2 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--a);color:#fff;font-size:12px}
-.disabled{opacity:.45;pointer-events:none}
-#drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--sub);transition:.15s;cursor:pointer}
+.card h3{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.card h3 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--cta);color:var(--on-cta);font-size:12px}
+.disabled{opacity:.45}
+#drop{border:2px dashed var(--muted);border-radius:10px;padding:22px;text-align:center;color:var(--sub);transition:.15s;cursor:pointer}
 #drop.over{border-color:var(--a);background:rgba(47,111,219,.06);color:var(--ink)}
 #drop b{color:var(--ink)}
-button{font:inherit;padding:4px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button{font:inherit;min-height:36px;padding:4px 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;touch-action:manipulation;transition:border-color .15s,background-color .15s}
 button:hover{border-color:var(--a)}
-button.primary{background:var(--a);border-color:var(--a);color:#fff}
-button:disabled{opacity:.5;cursor:default}
-input[type=number]{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:120px;font-variant-numeric:tabular-nums}
+button:active{background:var(--grid)}
+button.primary{background:var(--cta);border-color:var(--cta);color:var(--on-cta);font-weight:600}
+button.primary:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.danger{color:var(--bad)}
+button{white-space:nowrap}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+@media (pointer:coarse){button,input[type=number]{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.flow circle{display:none}*{transition:none!important}}
+input[type=number]{font:inherit;min-height:36px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:120px;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.meta{color:var(--sub);font-size:13px}
+.meta{color:var(--sub);font-size:14px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .chip{display:flex;align-items:center;gap:8px;padding:4px 10px}
-.chip.on{background:var(--a);border-color:var(--a);color:#fff}
+.chip.on{background:var(--cta);border-color:var(--cta);color:var(--on-cta)}
 .chip .bar{width:48px;height:6px;border-radius:3px;background:var(--grid);overflow:hidden}
 .chip .bar i{display:block;height:100%;background:var(--good)}
 .result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
 .result div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .result label{display:block;color:var(--sub);font-size:12px}
-.result input{width:100%;font-size:20px;font-weight:600;border:none;background:transparent;padding:0}
+.result input{width:100%;font-size:22px;font-weight:600;border:none;background:transparent;padding:0;min-height:0;font-family:ui-monospace,"JetBrains Mono",Consolas,monospace}
+.result label{font-size:13px}
 .shift button{min-width:76px}
-.status{color:var(--sub);font-size:13px;min-height:1.7em}
+.status{color:var(--sub);font-size:14px;min-height:1.7em}
 .status.err{color:var(--bad)}
 progress{width:200px;vertical-align:middle}
 #wave{width:100%;height:240px;display:block;border-radius:6px;background:var(--bg);cursor:grab;touch-action:none}
@@ -82,9 +88,12 @@ details{margin-top:6px} summary{cursor:pointer;color:var(--sub)}
 #segments .off{color:var(--b);font-weight:600}
 #heat{width:100%;max-width:820px;height:auto;display:block;margin:12px auto 4px;border:1px solid var(--line);border-radius:6px;background:#fff}
 
-.card h2{border-top:none;padding-top:0;margin:0 0 8px;font-size:16px}
+
 nav.toc{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:-6px 0 8px}
 nav.toc a{color:var(--a)}
+@media (max-width:640px){.result{grid-template-columns:1fr}main{padding:20px 14px 60px}#changeTable th:nth-child(3),#changeTable td:nth-child(3){display:none}#changeTable td:first-child{white-space:nowrap}#changeTable input{width:72px}.changes .note{margin-left:0}}
+.chip.on .bar{background:color-mix(in srgb,var(--on-cta) 30%,transparent)}
+.chip.on .bar i{background:var(--on-cta)}
 </style>
 </head>
 <body>
@@ -94,14 +103,14 @@ nav.toc a{color:var(--a)}
 <nav class="toc"><a href="#tool">ツール</a><a href="#s0">しくみ（動く図）</a></nav>
 <h2 id="tool">ツール</h2>
 <div class="card">
-  <div id="drop"><b>音源ファイルをここへドラッグ</b>、またはクリックしてファイルを選ぶ<br><span class="note">WAV・OGG・MP3・FLAC・M4A など、ブラウザが再生できる形式</span></div>
+  <div id="drop" role="button" tabindex="0" aria-describedby="fileInfo"><b>音源ファイルをここへドラッグ</b>、またはクリックしてファイルを選ぶ<br><span class="note">WAV・OGG・MP3・FLAC・M4A など、ブラウザが再生できる形式</span></div>
   <input id="file" type="file" accept="audio/*,.ogg,.wav,.mp3,.flac,.m4a,.opus" hidden>
   <div id="fileInfo" class="meta" style="margin-top:8px"></div>
 </div>
 
-<div class="card disabled" id="stepBpm">
-  <h2><span class="n">1</span>BPM</h2>
-  <div class="status" id="bpmStatus"></div>
+<div class="card disabled" id="stepBpm" inert>
+  <h3><span class="n">1</span>BPM</h3>
+  <div class="status" id="bpmStatus" role="status" aria-live="polite"></div>
   <div class="chips" id="bpmChips"></div>
   <div class="row">
     <label>BPM <input id="bpm" type="number" min="20" max="400" step="0.01"></label>
@@ -114,18 +123,18 @@ nav.toc a{color:var(--a)}
     <div class="row">
       <button id="addChange">＋ 行を足す</button>
       <button id="addChangeAtCursor" disabled>再生位置の拍で足す</button>
-      <span class="status" id="changeStatus"></span>
+      <span class="status" id="changeStatus" role="status" aria-live="polite"></span>
     </div>
   </div>
 </div>
 
-<div class="card disabled" id="stepOffset">
-  <h2><span class="n">2</span>オフセット（拍0の位置）</h2>
-  <div class="status" id="offsetStatus"></div>
+<div class="card disabled" id="stepOffset" inert>
+  <h3><span class="n">2</span>オフセット（拍0の位置）</h3>
+  <div class="status" id="offsetStatus" role="status" aria-live="polite"></div>
   <div class="result">
-    <div><label>秒</label><input id="offSec" type="number" step="0.000001"></div>
-    <div><label>サンプル数</label><input id="offSmp" type="number" step="1"></div>
-    <div><label>ミリ秒</label><input id="offMs" type="number" step="0.01"></div>
+    <div><label for="offSec">秒</label><input id="offSec" type="number" step="0.000001"></div>
+    <div><label for="offSmp">サンプル数</label><input id="offSmp" type="number" step="1"></div>
+    <div><label for="offMs">ミリ秒</label><input id="offMs" type="number" step="0.01"></div>
   </div>
   <div class="row">
     <button id="copySec">秒をコピー</button>
@@ -143,8 +152,8 @@ nav.toc a{color:var(--a)}
   <div id="segments"></div>
 </div>
 
-<div class="card disabled" id="stepAlign">
-  <h2><span class="n">3</span>小節に合わせる</h2>
+<div class="card disabled" id="stepAlign" inert>
+  <h3><span class="n">3</span>小節に合わせる</h3>
   <p class="note" style="margin:0 0 6px">推定で分かるのは拍の位置までで、どの拍が小節の頭かまでは分かりません。太い線（小節の頭）が曲の1拍目に重なるように、拍単位でずらしてください。裏拍に合ってしまったときは ±0.5拍 を使います。ずらす幅は最初のBPMの拍です。BPM変化の位置は拍0から数えるので、ずらすと変化の位置も一緒に動きます。</p>
   <div class="row shift">
     <button data-shift="-1">−1拍</button>
@@ -158,14 +167,16 @@ nav.toc a{color:var(--a)}
     <label><input id="metro" type="checkbox" checked> クリック音</label>
     <span class="meta" id="playPos"></span>
     <span style="flex:1"></span>
+    <button id="panLeft">← 前へ</button>
+    <button id="panRight">次へ →</button>
     <button id="zoomIn">拡大</button>
     <button id="zoomOut">縮小</button>
     <button id="viewBars">4小節</button>
     <button id="viewAll">全体</button>
     <button id="viewStart">曲の始まりへ</button>
   </div>
-  <canvas id="wave"></canvas>
-  <p class="note">ホイールで拡大・縮小、ドラッグで移動、クリックで再生位置を指定。<kbd>Space</kbd> で再生と停止。橙の線が拍0、太い線が小節の頭、細い線が拍、紫の点線がBPM変化の位置、緑の線が再生位置です。</p>
+  <canvas id="wave" tabindex="0" role="img" aria-label="波形と拍の線。←→キーで移動、＋−キーで拡大・縮小、Homeで曲の始まりへ"></canvas>
+  <p class="note">ホイールか ＋−キーで拡大・縮小、ドラッグか ←→キー（「前へ」「次へ」ボタン）で移動、クリックで再生位置を指定。<kbd>Space</kbd> で再生と停止。橙の線が拍0、太い線が小節の頭、細い線が拍、紫の点線がBPM変化の位置、緑の線が再生位置です。</p>
   <details><summary>推定のしくみ</summary>
   <p class="note">BPM：5msごとの音量の増え方を、候補のテンポの1拍の長さで区切って重ね合わせます。テンポが正しければ鳴り始めが拍の中の同じ位置に集まるので、最もよく集まるテンポを選びます（ArrowVortex と同じ考え方）。<br>
   オフセット：まず同じ重ね合わせで、拍の位置を大まかに決めます。次に、各拍の前後 ±50ms を1ms刻みでFFTし、周波数成分が立ち上がる位置を全拍で比べて細かく補正します。詳しくは下の図で説明します。<br>
@@ -193,7 +204,7 @@ nav.toc a{color:var(--a)}
 <p>予想した拍の時刻の前後（このツールでは約±50ms）を1ms刻みで動かし、各位置で10ms（441点）を切り出して窓を掛けます。各位置について、FFTの結果を1つの値（図の②）にまとめます。②が急に増えたところが③の立ち上がりで、その山の位置を鳴り始めとします。</p>
 <p>この図では、予想拍の時刻と本当の鳴り始め（緑の点線）を同じにしてあります。推定がぴったりなら③の山は0msに来ます。「対称のハン窓」を押すと、窓の山を真ん中に置いた場合の動きになり、山が約3ms早く出ます。</p>
 <div class="card">
-<canvas id="c1"></canvas>
+<canvas id="c1" role="img" aria-label="窓を1ms刻みでずらしながら、値と立ち上がりを求める様子。対称の窓では山が約3ms早く出る"></canvas>
 <div class="ctl"><button class="play"></button><input class="scrub" type="range" min="0" max="1000" value="0"><button data-mode="asym" class="on">非対称のハン窓（このツール）</button><button data-mode="sym">対称のハン窓（比較用）</button></div>
 </div>
 
@@ -201,7 +212,7 @@ nav.toc a{color:var(--a)}
 <p>短いクリック音が、窓の先（右）から近づいてくる様子です。下のグラフは、音がその位置にあるときの値（②）で、それぞれの最大値を1としています。実線が実際に使う対数（log）の値で、点線は対数を取らない場合です。</p>
 <p>対数を取ると、窓の端にわずかに入っただけの音でも値が大きく立ち上がります。対称の窓は山の5ms先まで見ているので、音がまだ先にあるうちに反応してしまいます。非対称の窓は先を1msしか見ないので、反応が始まるのは音が山のすぐ近くに来てからです。</p>
 <div class="card">
-<canvas id="c2"></canvas>
+<canvas id="c2" role="img" aria-label="クリック音が窓に近づくときの反応を、対称と非対称の窓で比べたグラフ"></canvas>
 <div class="ctl"><button class="play"></button><input class="scrub" type="range" min="0" max="1000" value="0"></div>
 </div>
 
@@ -209,21 +220,21 @@ nav.toc a{color:var(--a)}
 <p>窓を掛けた441点の後ろに0を71点足して512点にし、FFTします。0を足すのは、FFTが2のべき乗の点数で速く計算できるためです。周波数の細かさは 44100 ÷ 512 ≒ 86Hz ごとになります。</p>
 <p>各周波数のパワーを <code>log(1 + パワー / 1e-8)</code> で圧縮し、重みを掛けて合計します。重みは 80〜10000Hz だけに付き、<code>hz/3000 · exp(−hz/3000)</code> の形で3000Hz付近が一番大きくなります。低音の長い響きより、打楽器の鳴り始めに出やすい中高域を重く見るためです。</p>
 <div class="card">
-<canvas id="c3"></canvas>
+<canvas id="c3" role="img" aria-label="441点に窓を掛け、0を足して512点にしてFFTし、重みを掛けて合計する様子"></canvas>
 <div class="ctl"><button class="play"></button><input class="scrub" type="range" min="0" max="1000" value="0"></div>
 </div>
 
 <h2 id="s4">4 ステレオは波形ではなくパワーで足す</h2>
 <p>左右で位相が逆の音源（L = −R）は、波形を足すと打ち消し合って消えます。パワー（|X|²）は符号が消えるので、チャンネルごとにFFTしてからパワーを足せば音は残ります。このツールではさらにチャンネル数で割り、平均にしています。</p>
 <div class="card">
-<canvas id="c4"></canvas>
+<canvas id="c4" role="img" aria-label="逆位相のステレオでは、波形の和は消えるが、パワーの和は残る様子"></canvas>
 <div class="ctl"><button class="play"></button><input class="scrub" type="range" min="0" max="1000" value="0"></div>
 </div>
 
 <h2 id="s5">6 立ち上がりを取る</h2>
 <p>②の値を5つずつ見て、後ろの2つ（青）の和から前の2つ（赤）の和を引き、2で割ります。真ん中の1つ（灰色）は使いません。鳴り続けている音は前後で差が出ないので0に近くなり、鳴り始めだけが大きく残ります。マイナスになった値は0にします。</p>
 <div class="card">
-<canvas id="c5"></canvas>
+<canvas id="c5" role="img" aria-label="前後2つずつの値の差から立ち上がりを計算する様子"></canvas>
 <div class="ctl"><button class="play"></button><input class="scrub" type="range" min="0" max="1000" value="0"></div>
 </div>
 
@@ -232,14 +243,14 @@ nav.toc a{color:var(--a)}
 <p>全列を横に合計し、一番高い行とその上下1行の3点に放物線を当てはめて、1msより細かいずれを出します。ずれが正なら、音が拍の線より早いという意味です。その場合は、拍0の位置（オフセット）をその分だけ早めます。</p>
 <p class="note">この図の列は説明用に作った値です（ずれ +0.3ms のまわりに散らし、ほかの楽器の山も混ぜています）。</p>
 <div class="card">
-<canvas id="c6"></canvas>
+<canvas id="c6" role="img" aria-label="拍ごとの列を並べて横に合計し、放物線でずれを求める様子"></canvas>
 <div class="ctl"><button class="play"></button><input class="scrub" type="range" min="0" max="1000" value="0"></div>
 </div>
 
 <h2 id="s7">FFTの中身：並べ替えと2点ずつの組み合わせ</h2>
 <p><code>Fft</code> は反復型の基数2 Cooley–Tukey です。まず添字のビットを逆順にした位置へ並べ替えます（例：1 = 001 → 100 = 4）。そのあと、2点ずつ、4点ずつ、8点ずつと組を大きくしながら、2つの値の和と差（回転因子 W を掛けたもの）を作る処理を繰り返します。図は8点の例で、3段で終わります。512点なら9段で、1段あたり256組です。</p>
 <div class="card">
-<canvas id="c7"></canvas>
+<canvas id="c7" role="img" aria-label="8点FFTでの、ビット逆順の並べ替えと3段の組み合わせ"></canvas>
 <div class="ctl"><button class="play"></button><input class="scrub" type="range" min="0" max="1000" value="0"></div>
 </div>
 
@@ -660,11 +671,12 @@ let busy = false;
 const view = { start: 0, dur: 10 };
 
 function setStatus(el, text, err) { el.innerHTML = text; el.classList.toggle('err', !!err); }
-function enable(id, on) { $(id).classList.toggle('disabled', !on); }
+function enable(id, on) { $(id).classList.toggle('disabled', !on); $(id).inert = !on; }
 const fmt = (v, d) => (v >= 0 ? '' : '−') + Math.abs(v).toFixed(d);
 
 const drop = $('drop');
 drop.onclick = () => $('file').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
 $('file').onchange = e => { if (e.target.files[0]) loadFile(e.target.files[0]); e.target.value = ''; };
 ['dragenter', 'dragover'].forEach(t => addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }));
@@ -729,9 +741,9 @@ async function runBpm() {
     $('bpmChips').innerHTML = '';
     list.forEach((c, i) => {
       const b = document.createElement('button');
-      b.className = 'chip' + (i === 0 ? ' on' : '');
+      b.className = 'chip' + (i === 0 ? ' on' : ''); b.setAttribute('aria-pressed', i === 0);
       b.innerHTML = `<b>${c.bpm.toFixed(2).replace(/\.00$/, '')}</b> BPM <span class="bar"><i style="width:${Math.round(c.score * 100)}%"></i></span>`;
-      b.onclick = () => { document.querySelectorAll('.chip').forEach(o => o.classList.toggle('on', o === b)); $('bpm').value = c.bpm; runOffset(); };
+      b.onclick = () => { document.querySelectorAll('.chip').forEach(o => o.setAttribute('aria-pressed', o.classList.toggle('on', o === b))); $('bpm').value = c.bpm; runOffset(); };
       $('bpmChips').appendChild(b);
     });
     $('bpm').value = list[0].bpm;
@@ -780,7 +792,7 @@ async function runOffset() {
 }
 
 function setButtons() { ['runOffset', 'rerunBpm'].forEach(id => $(id).disabled = busy); document.querySelectorAll('.chip').forEach(b => b.disabled = busy); }
-$('runOffset').onclick = () => { document.querySelectorAll('.chip').forEach(o => o.classList.toggle('on', parseFloat(o.textContent) === parseFloat($('bpm').value))); runOffset(); };
+$('runOffset').onclick = () => { document.querySelectorAll('.chip').forEach(o => o.setAttribute('aria-pressed', o.classList.toggle('on', parseFloat(o.textContent) === parseFloat($('bpm').value)))); runOffset(); };
 $('rerunBpm').onclick = runBpm;
 $('bpm').addEventListener('keydown', e => { if (e.key === 'Enter') $('runOffset').click(); });
 
@@ -818,10 +830,10 @@ function renderChanges() {
   body.innerHTML = '';
   changes.forEach((c, i) => {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td><input type="number" step="1" min="0" class="beat"> 拍目から</td><td><input type="number" step="0.01" min="20" max="400" class="bpmIn"></td><td class="hint"></td><td><button>削除</button></td>';
+    tr.innerHTML = '<td><input type="number" step="1" min="0" class="beat" aria-label="BPMが変わる拍の位置"> 拍目から</td><td><input type="number" step="0.01" min="20" max="400" class="bpmIn" aria-label="変化後のBPM"></td><td class="hint"></td><td><button class="danger">削除</button></td>';
     const [beatIn, bpmIn] = tr.querySelectorAll('input');
     beatIn.value = c.beat; bpmIn.value = c.bpm;
-    const update = () => { c.beat = parseFloat(beatIn.value); c.bpm = parseFloat(bpmIn.value); beatIn.classList.toggle('bad', !(c.beat > 0)); bpmIn.classList.toggle('bad', !(c.bpm >= 20 && c.bpm <= 400)); updateHints(); drawWave(); };
+    const update = () => { c.beat = parseFloat(beatIn.value); c.bpm = parseFloat(bpmIn.value); beatIn.setAttribute('aria-invalid', beatIn.classList.toggle('bad', !(c.beat > 0))); bpmIn.setAttribute('aria-invalid', bpmIn.classList.toggle('bad', !(c.bpm >= 20 && c.bpm <= 400))); updateHints(); drawWave(); };
     beatIn.oninput = bpmIn.oninput = update;
     tr.querySelector('button').onclick = () => { changes.splice(i, 1); renderChanges(); drawWave(); };
     body.appendChild(tr);
@@ -861,7 +873,7 @@ function showAnalysis(r) {
   if (segs.length > 1) {
     const rows = segs.map(g => {
       const d = g.biasMs === null ? null : g.biasMs - sp.biasMs;
-      return '<tr><td class="num">' + g.startBeat + '</td><td class="num">' + g.bpm + '</td><td class="num' + (d !== null && Math.abs(d) > 2 ? ' off' : '') + '">' + (d === null ? '—' : signed(d) + ' ms') + '</td><td class="num">' + (d === null ? '—' : Math.round(g.agreement * 100) + '%') + '</td><td class="num">' + g.beats + '</td></tr>';
+      return '<tr><td class="num">' + g.startBeat + '</td><td class="num">' + g.bpm + '</td><td class="num' + (d !== null && Math.abs(d) > 2 ? ' off' : '') + '">' + (d === null ? '—' : signed(d) + ' ms' + (Math.abs(d) > 2 ? '（要確認）' : '')) + '</td><td class="num">' + (d === null ? '—' : Math.round(g.agreement * 100) + '%') + '</td><td class="num">' + g.beats + '</td></tr>';
     }).join('');
     $('segments').innerHTML = '<table><thead><tr><th>開始の拍</th><th>BPM</th><th>区間のずれ</th><th>一致度</th><th>集計した拍</th></tr></thead><tbody>' + rows + '</tbody></table><p class="note">区間のずれは、推定したオフセットで引いた拍の線からのずれです（正は音が早い）。1つの区間だけ2msを超えてずれているときは、その区間の開始位置かBPMを見直してください。</p>';
   } else $('segments').innerHTML = '';
@@ -899,6 +911,11 @@ function drawHeat(res) {
   for (let t = 0; t <= 5; t++) { const beat = first + (last - first) * t / 5; ctx.fillText(String(Math.round(beat)), x(beat) + width / span / 2, top + height + 27); }
   ctx.fillText('拍', left + width / 2, 448);
   ctx.save(); ctx.translate(24, top + height / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('ずれ（ms、上ほど音が早い）', 0, 0); ctx.restore();
+  const lg = ctx.createLinearGradient(870, 0, 1040, 0);
+  HEAT_COLORS.forEach((c, i) => lg.addColorStop(i / 4, 'rgb(' + c.join(',') + ')'));
+  ctx.fillStyle = lg; ctx.fillRect(870, 12, 170, 12); ctx.strokeStyle = '#242424'; ctx.strokeRect(870, 12, 170, 12);
+  ctx.fillStyle = '#242424'; ctx.font = '16px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('弱', 864, 24); ctx.textAlign = 'left'; ctx.fillText('強（鳴り始め）', 870, 44); ctx.textAlign = 'center';
+  canvas.setAttribute('aria-label', 'オフセット解析のスペクトログラム。' + cols.length + '拍を集計。' + (res.biasMs === null ? '拍の手がかりが足りません' : '赤線 ' + signed(res.biasMs) + ' ms、一致度 ' + Math.round(res.agreement * 100) + '%'));
   ctx.font = '25px sans-serif';
   ctx.fillText(res.biasMs === null ? '拍の手がかりが足りません' : '赤線 ' + signed(res.biasMs) + ' ms ・ 一致度 ' + Math.round(res.agreement * 100) + '%', left + width / 2, 32);
 }
@@ -932,6 +949,19 @@ function zoom(factor, at) {
   const t = view.start + view.dur * at;
   view.dur *= factor; view.start = t - view.dur * at; clampView(); drawWave();
 }
+function pan(frac) { view.start += view.dur * frac; clampView(); drawWave(); }
+$('panLeft').onclick = () => pan(-0.5);
+$('panRight').onclick = () => pan(0.5);
+cv.addEventListener('keydown', e => {
+  if (!audio) return;
+  const k = e.key;
+  if (k === 'ArrowLeft' || k === 'ArrowRight') pan(k === 'ArrowLeft' ? -0.2 : 0.2);
+  else if (k === '+' || k === '=' || k === ';') zoom(0.8, 0.5);
+  else if (k === '-') zoom(1.25, 0.5);
+  else if (k === 'Home') fitBars(audio.firstSound);
+  else return;
+  e.preventDefault();
+});
 cv.addEventListener('wheel', e => { if (!audio) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.25 : 0.8, (e.clientX - r.left) / r.width); }, { passive: false });
 let dragging = null;
 cv.addEventListener('pointerdown', e => { if (!audio) return; cv.setPointerCapture(e.pointerId); dragging = { x: e.clientX, start: view.start, moved: false }; });
@@ -1192,7 +1222,7 @@ function hline(c, x0, x1, y, color, dash) { c.save(); c.strokeStyle = color; c.s
 class Scene {
   constructor(id, height, dur, draw) {
     this.cv = document.getElementById(id); this.h = height; this.dur = dur; this.draw = draw;
-    this.t = 0; this.playing = true; this.visible = false;
+    this.t = 0; this.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches; this.visible = false;
     const ctl = this.cv.nextElementSibling;
     this.btn = ctl.querySelector('.play'); this.rng = ctl.querySelector('.scrub');
     this.btn.onclick = () => { this.playing = !this.playing; this.sync(); };
@@ -1279,7 +1309,7 @@ const sc1 = new Scene('c1', 440, 45 * STEP1 + 3, (c, t, W) => {
 });
 document.querySelectorAll('#c1 + .ctl [data-mode]').forEach(b => b.onclick = () => {
   mode1 = b.dataset.mode;
-  document.querySelectorAll('#c1 + .ctl [data-mode]').forEach(o => o.classList.toggle('on', o === b));
+  document.querySelectorAll('#c1 + .ctl [data-mode]').forEach(o => o.setAttribute('aria-pressed', o.classList.toggle('on', o === b)));
   sc1.restart();
 });
 
