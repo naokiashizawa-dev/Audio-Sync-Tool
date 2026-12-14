@@ -35,8 +35,8 @@ th{color:var(--sub);font-weight:600}
 .flow circle{fill:var(--a)}
 .flow text.n{fill:var(--a);font-size:12px;font-weight:700}
 
-:root{--bg:#f7f7f5;--panel:#ffffff;--ink:#1d1d1f;--sub:#5f6368;--line:#d9d9d6;--grid:#ececea;--a:#2f6fdb;--b:#e0662d;--good:#1f9d63;--bad:#c93c3c;--wave:#8b9bb4;--beat:rgba(47,111,219,.28);--bar:rgba(47,111,219,.85);--zero:#e0662d}
-@media (prefers-color-scheme:dark){:root{--bg:#141517;--panel:#1d1f22;--ink:#ececec;--sub:#a3a7ad;--line:#34373c;--grid:#2a2d31;--a:#6ea0ff;--b:#ff9a5c;--good:#4cc98d;--bad:#ff6b6b;--wave:#7f8da3;--beat:rgba(110,160,255,.3);--bar:rgba(110,160,255,.9);--zero:#ff9a5c}}
+:root{--bg:#f7f7f5;--panel:#ffffff;--ink:#1d1d1f;--sub:#5f6368;--line:#d9d9d6;--grid:#ececea;--a:#2f6fdb;--b:#e0662d;--good:#1f9d63;--bad:#c93c3c;--wave:#8b9bb4;--beat:rgba(47,111,219,.28);--bar:rgba(47,111,219,.85);--zero:#e0662d;--chg:#9b3fd6}
+@media (prefers-color-scheme:dark){:root{--bg:#141517;--panel:#1d1f22;--ink:#ececec;--sub:#a3a7ad;--line:#34373c;--grid:#2a2d31;--a:#6ea0ff;--b:#ff9a5c;--good:#4cc98d;--bad:#ff6b6b;--wave:#7f8da3;--beat:rgba(110,160,255,.3);--bar:rgba(110,160,255,.9);--zero:#ff9a5c;--chg:#c48bff}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
 .card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .card h2 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--a);color:#fff;font-size:12px}
@@ -69,6 +69,18 @@ progress{width:200px;vertical-align:middle}
 .good{color:var(--good)} .warn{color:var(--b)}
 kbd{font-family:ui-monospace,Consolas,monospace;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
 details{margin-top:6px} summary{cursor:pointer;color:var(--sub)}
+.changes{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.changes .note{margin-left:8px}
+#changeTable{width:auto;margin:6px 0}
+#changeTable th,#changeTable td{padding:3px 6px;border:none}
+#changeTable input{width:110px}
+#changeTable input.bad{border-color:var(--bad)}
+#changeTable .hint{color:var(--sub);font-size:12px;min-width:150px}
+#changeTable:not(:has(tbody tr)){display:none}
+#segments table{width:auto;margin-top:8px}
+#segments td,#segments th{padding:3px 12px}
+#segments .off{color:var(--b);font-weight:600}
+#heat{width:100%;max-width:820px;height:auto;display:block;margin:12px auto 4px;border:1px solid var(--line);border-radius:6px;background:#fff}
 
 .card h2{border-top:none;padding-top:0;margin:0 0 8px;font-size:16px}
 nav.toc{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:-6px 0 8px}
@@ -93,8 +105,17 @@ nav.toc a{color:var(--a)}
   <div class="chips" id="bpmChips"></div>
   <div class="row">
     <label>BPM <input id="bpm" type="number" min="20" max="400" step="0.01"></label>
-    <button id="runOffset" class="primary">このBPMでオフセットを推定</button>
+    <button id="runOffset" class="primary">この設定でオフセットを推定</button>
     <button id="rerunBpm">BPMを推定し直す</button>
+  </div>
+  <div class="changes">
+    <div class="row"><b>BPM変化</b><span class="note">途中でテンポが変わる曲は、変わる拍の位置と、そこからのBPMを入れてください。拍は拍0から数え、小数も使えます。入れると波形の線がすぐ変わります。</span></div>
+    <table id="changeTable"><thead><tr><th>拍の位置</th><th>BPM</th><th>時刻</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row">
+      <button id="addChange">＋ 行を足す</button>
+      <button id="addChangeAtCursor" disabled>再生位置の拍で足す</button>
+      <span class="status" id="changeStatus"></span>
+    </div>
   </div>
 </div>
 
@@ -112,11 +133,19 @@ nav.toc a{color:var(--a)}
     <button id="resetOffset">推定値に戻す</button>
     <span class="meta" id="offsetDetail"></span>
   </div>
+  <div id="heatWrap" hidden>
+    <canvas id="heat" role="img" aria-label="オフセット解析のスペクトログラム"></canvas>
+    <div class="row">
+      <span class="note" style="flex:1">横は拍、縦は拍の線からのずれ（上ほど音が早い）です。各拍で鳴り始めた位置が明るく出ます。明るい横筋が赤い線に重なっていれば、拍の位置がそろっています。白い点線が大まかな位置、縦の点線がBPM変化の位置です。</span>
+      <button id="saveHeat">画像を保存</button>
+    </div>
+  </div>
+  <div id="segments"></div>
 </div>
 
 <div class="card disabled" id="stepAlign">
   <h2><span class="n">3</span>小節に合わせる</h2>
-  <p class="note" style="margin:0 0 6px">推定で分かるのは拍の位置までで、どの拍が小節の頭かまでは分かりません。太い線（小節の頭）が曲の1拍目に重なるように、拍単位でずらしてください。裏拍に合ってしまったときは ±0.5拍 を使います。</p>
+  <p class="note" style="margin:0 0 6px">推定で分かるのは拍の位置までで、どの拍が小節の頭かまでは分かりません。太い線（小節の頭）が曲の1拍目に重なるように、拍単位でずらしてください。裏拍に合ってしまったときは ±0.5拍 を使います。ずらす幅は最初のBPMの拍です。BPM変化の位置は拍0から数えるので、ずらすと変化の位置も一緒に動きます。</p>
   <div class="row shift">
     <button data-shift="-1">−1拍</button>
     <button data-shift="-0.5">−0.5拍</button>
@@ -136,10 +165,11 @@ nav.toc a{color:var(--a)}
     <button id="viewStart">曲の始まりへ</button>
   </div>
   <canvas id="wave"></canvas>
-  <p class="note">ホイールで拡大・縮小、ドラッグで移動、クリックで再生位置を指定。<kbd>Space</kbd> で再生と停止。橙の線が拍0、太い線が小節の頭、細い線が拍です。</p>
+  <p class="note">ホイールで拡大・縮小、ドラッグで移動、クリックで再生位置を指定。<kbd>Space</kbd> で再生と停止。橙の線が拍0、太い線が小節の頭、細い線が拍、紫の点線がBPM変化の位置、緑の線が再生位置です。</p>
   <details><summary>推定のしくみ</summary>
   <p class="note">BPM：5msごとの音量の増え方を、候補のテンポの1拍の長さで区切って重ね合わせます。テンポが正しければ鳴り始めが拍の中の同じ位置に集まるので、最もよく集まるテンポを選びます（ArrowVortex と同じ考え方）。<br>
-  オフセット：まず同じ重ね合わせで、拍の位置を大まかに決めます。次に、各拍の前後 ±50ms を1ms刻みでFFTし、周波数成分が立ち上がる位置を全拍で比べて細かく補正します。詳しくは下の図で説明します。</p></details>
+  オフセット：まず同じ重ね合わせで、拍の位置を大まかに決めます。次に、各拍の前後 ±50ms を1ms刻みでFFTし、周波数成分が立ち上がる位置を全拍で比べて細かく補正します。詳しくは下の図で説明します。<br>
+  BPM変化があるとき：入力したBPMと変化の位置で拍の線を引き、その線に鳴り始めが最もよく重なる拍0の位置を探します。変化の位置は拍0から数えるので、1拍ずれただけで後半の線がすべてずれます。そのため、半拍の迷いを除けば、どの拍を拍0にするかまで決まります。細かい補正は区間ごとにも集計するので、区間のずれが1つだけ大きいときは、その区間の変化の位置かBPMを見直してください。</p></details>
 </div>
 
 <h2 id="s0">全体の流れ</h2>
@@ -406,16 +436,69 @@ const Analysis = (() => {
       return Float32Array.from({ length: bins }, (_, i) => Math.max(0, (digest[i + 3] + digest[i + 4] - digest[i] - digest[i + 1]) / 2));
     };
   }
-  // 正のbiasは音が格子より早いという意味。補正後のオフセットは offset − bias
-  function analyzeChartOffset(bpm, offsetSamples, rangeMs, progress) {
+  // ---- テンポ表。拍0は最初のBPMで決まり、changes は拍0から数えた位置で変わる ----
+  function makeTimeline(bpm, changes) {
+    const b = [{ beat: 0, bpm }];
+    for (const c of [...(changes || [])].sort((x, y) => x.beat - y.beat)) {
+      if (!(c.beat > 0 && c.bpm > 0)) continue;
+      if (Math.abs(c.beat - b[b.length - 1].beat) < 1e-9) b[b.length - 1].bpm = c.bpm;
+      else b.push({ beat: c.beat, bpm: c.bpm });
+    }
+    const sec = [0];
+    for (let i = 1; i < b.length; i++) sec.push(sec[i - 1] + (b[i].beat - b[i - 1].beat) * 60 / b[i - 1].bpm);
+    const find = (arr, v) => { let lo = 0, hi = arr.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (v >= arr[m]) lo = m; else hi = m - 1; } return lo; };
+    const beats = b.map(x => x.beat);
+    const segAtBeat = beat => find(beats, beat), segAtSec = s => find(sec, s);
+    const secondsAt = beat => { const i = segAtBeat(beat); return sec[i] + (beat - b[i].beat) * 60 / b[i].bpm; };
+    const beatAt = s => { const i = segAtSec(s); return b[i].beat + (s - sec[i]) * b[i].bpm / 60; };
+    return { boundaries: b, sec, secondsAt, beatAt, segAtBeat, segAtSec };
+  }
+
+  // BPM変化があるときの大まかな拍0。拍の線に鳴り始めが最もよく重なる位置を、時刻で直接探す
+  function analyzeOffsetTimeline(tl) {
+    const { onsets, hop } = buildOnsetEnvelope();
+    if (onsets.length < 4) return [];
+    const strong = [...onsets].sort((a, b) => b.strength - a.strength).slice(0, 4000);
+    const times = strong.map(o => (o.pos + 0.5) * hop / rate), weights = strong.map(o => o.strength);
+    const W = 0.03, spb0 = 60 / tl.boundaries[0].bpm;
+    const maxStrength = weights[0];
+    let first = Infinity;
+    for (let i = 0; i < strong.length; i++) if (weights[i] > maxStrength * 0.1) first = Math.min(first, times[i]);
+    const score = o => {
+      let total = 0;
+      for (let i = 0; i < times.length; i++) {
+        const t = times[i] - o, n = Math.round(tl.beatAt(t)), dt = t - tl.secondsAt(n);
+        if (dt > -W && dt < W) total += weights[i] * (0.5 + 0.5 * Math.cos(Math.PI * dt / W));
+      }
+      return total;
+    };
+    const lo = -4 * spb0, hi = Math.max(lo + spb0, Math.min(channels[0].length / rate, first + 8 * spb0));
+    const coarse = [];
+    for (let o = lo; o <= hi; o += 0.002) coarse.push({ o, s: score(o) });
+    coarse.sort((a, b) => b.s - a.s);
+    const out = [];
+    for (const c of coarse) {
+      if (out.some(p => Math.abs(p.o - c.o) < spb0 / 16)) continue;
+      let best = c;
+      for (let o = c.o - 0.002; o <= c.o + 0.002; o += 0.00025) { const s = score(o); if (s > best.s) best = { o, s }; }
+      out.push(best);
+      if (out.length >= 3) break;
+    }
+    const top = out[0].s || 1;
+    return out.map(p => ({ offsetSamples: Math.round(p.o * rate), score: p.s / top }));
+  }
+
+  // 正のbiasは音が拍の線より早いという意味。補正後のオフセットは offset − bias
+  function analyzeChartOffset(bpm, changes, offsetSamples, rangeMs, progress) {
     rangeMs = Math.min(1000, Math.round(rangeMs));
-    const length = channels[0].length, reference = offsetSamples / rate, duration = length / rate, spb = 60 / bpm;
-    const firstBeat = Math.max(0, Math.ceil((-reference + rangeMs / 1000) / spb));
-    const lastBeat = Math.floor((duration - reference - rangeMs / 1000) / spb);
+    const tl = makeTimeline(bpm, changes);
+    const length = channels[0].length, reference = offsetSamples / rate, duration = length / rate;
+    const firstBeat = Math.max(0, Math.ceil(tl.beatAt(-reference + rangeMs / 1000)));
+    const lastBeat = Math.floor(tl.beatAt(duration - reference - rangeMs / 1000));
     const maxColumns = Math.min(4096, Math.max(1, Math.floor(200000 / (rangeMs * 2 + 5))));
     const stride = Math.max(1, Math.ceil((lastBeat - firstBeat + 1) / maxColumns));
     const bins = rangeMs * 2 + 1;
-    const result = { biasMs: null, agreement: 0, candidates: [], beats: 0, stride };
+    const result = { biasMs: null, agreement: 0, candidates: [], beats: 0, stride, segments: [] };
     if (lastBeat < firstBeat) return result;
     const read = makeSpectralReader(), columns = [], peaks = [];
     const total = Math.floor((lastBeat - firstBeat) / stride) + 1;
@@ -423,7 +506,7 @@ const Analysis = (() => {
     for (let beat = firstBeat; beat <= lastBeat; beat += stride) {
       done++;
       if (progress && done % 16 === 0) progress(done / total);
-      const expected = reference + beat * spb;
+      const expected = reference + tl.secondsAt(beat);
       if (expected - rangeMs / 1000 < 0 || expected + rangeMs / 1000 >= duration) continue;
       const values = read(expected, rangeMs);
       let peak = 0;
@@ -433,41 +516,55 @@ const Analysis = (() => {
       columns.push({ beat, values });
     }
     columns.forEach((c, i) => { const scale = peaks[i] > Math.max(1e-7, globalPeak * 0.02) ? peaks[i] : 0; for (let r = 0; r < bins; r++) c.values[r] = scale ? c.values[r] / scale : 0; });
-    const profile = new Float64Array(bins), active = columns.filter(c => c.values.some(v => v > 0));
-    for (const c of active) for (let i = 0; i < bins; i++) profile[i] += c.values[i];
-    const maxScore = profile.reduce((a, b) => Math.max(a, b), 0);
-    const rank = s => Math.round(s / Math.max(maxScore, 1e-12) * 1e6);
-    const ranked = Array.from(profile, (score, row) => ({ score, row }))
-      .filter(p => p.score > 0 && p.row > 0 && p.row < bins - 1 && p.score >= profile[p.row - 1] && p.score >= profile[p.row + 1])
-      .sort((a, b) => rank(b.score) - rank(a.score) || Math.abs(rangeMs - a.row) - Math.abs(rangeMs - b.row));
-    const selected = [];
-    if (active.length >= 4) for (const p of ranked) {
-      if (selected.some(s => Math.abs(s.bias - (rangeMs - p.row)) < 8)) continue;
-      const l = profile[p.row - 1], r = profile[p.row + 1], den = l - 2 * p.score + r;
-      const shift = den ? Math.max(-0.5, Math.min(0.5, 0.5 * (l - r) / den)) : 0;
-      selected.push({ bias: rangeMs - p.row - shift, score: p.score });
-      if (selected.length === 3) break;
+
+    function estimate(group) {
+      const profile = new Float64Array(bins), active = group.filter(c => c.values.some(v => v > 0));
+      for (const c of active) for (let i = 0; i < bins; i++) profile[i] += c.values[i];
+      const maxScore = profile.reduce((a, b) => Math.max(a, b), 0);
+      const rank = s => Math.round(s / Math.max(maxScore, 1e-12) * 1e6);
+      const ranked = Array.from(profile, (score, row) => ({ score, row }))
+        .filter(p => p.score > 0 && p.row > 0 && p.row < bins - 1 && p.score >= profile[p.row - 1] && p.score >= profile[p.row + 1])
+        .sort((a, b) => rank(b.score) - rank(a.score) || Math.abs(rangeMs - a.row) - Math.abs(rangeMs - b.row));
+      const selected = [];
+      if (active.length >= 4) for (const p of ranked) {
+        if (selected.some(s => Math.abs(s.bias - (rangeMs - p.row)) < 8)) continue;
+        const l = profile[p.row - 1], r = profile[p.row + 1], den = l - 2 * p.score + r;
+        const shift = den ? Math.max(-0.5, Math.min(0.5, 0.5 * (l - r) / den)) : 0;
+        selected.push({ bias: rangeMs - p.row - shift, score: p.score });
+        if (selected.length === 3) break;
+      }
+      const bias = selected.length ? selected[0].bias : null;
+      let aligned = 0;
+      if (bias !== null) for (const c of active) {
+        let maximum = 0, nearby = 0;
+        c.values.forEach((v, i) => { maximum = Math.max(maximum, v); if (Math.abs(rangeMs - i - bias) <= 3) nearby = Math.max(nearby, v); });
+        if (nearby >= maximum * 0.95) aligned++;
+      }
+      return { selected, bias, agreement: group.length ? aligned / group.length : 0 };
     }
-    const bias = selected.length ? selected[0].bias : null;
-    let aligned = 0;
-    if (bias !== null) for (const c of active) {
-      let maximum = 0, nearby = 0;
-      c.values.forEach((v, i) => { maximum = Math.max(maximum, v); if (Math.abs(rangeMs - i - bias) <= 3) nearby = Math.max(nearby, v); });
-      if (nearby >= maximum * 0.95) aligned++;
-    }
-    result.biasMs = bias;
-    result.agreement = columns.length ? aligned / columns.length : 0;
+
+    const overall = estimate(columns);
+    result.biasMs = overall.bias;
+    result.agreement = overall.agreement;
     result.beats = columns.length;
-    result.candidates = selected.map(p => ({ offsetSamples: offsetSamples - p.bias * rate / 1000, score: Math.min(1, p.score / selected[0].score) }));
+    result.candidates = overall.selected.map(p => ({ offsetSamples: offsetSamples - p.bias * rate / 1000, score: Math.min(1, p.score / overall.selected[0].score) }));
+    Object.assign(result, { columns, rangeMs, referenceOffsetSamples: offsetSamples, sampleRate: rate });
+    const b = tl.boundaries;
+    for (let i = 0; i < b.length; i++) {
+      const group = columns.filter(c => c.beat >= b[i].beat && (i + 1 === b.length || c.beat < b[i + 1].beat));
+      const e = group.length ? estimate(group) : { bias: null, agreement: 0 };
+      result.segments.push({ startBeat: b[i].beat, bpm: b[i].bpm, biasMs: e.bias, agreement: e.agreement, beats: group.length });
+    }
     return result;
   }
 
-  function estimateOffset(bpm, rangeMs, progress) {
-    const coarse = analyzeOffsetPhase(bpm);
+  function estimateOffset(bpm, changes, rangeMs, progress) {
+    const tl = makeTimeline(bpm, changes);
+    const coarse = tl.boundaries.length > 1 ? analyzeOffsetTimeline(tl) : analyzeOffsetPhase(bpm);
     if (!coarse.length) return { coarse, spectral: null };
-    return { coarse, spectral: analyzeChartOffset(bpm, coarse[0].offsetSamples, rangeMs, progress) };
+    return { coarse, spectral: analyzeChartOffset(bpm, changes, coarse[0].offsetSamples, rangeMs, progress) };
   }
-  return { setData, analyzeBpm, analyzeOffsetPhase, analyzeChartOffset, estimateOffset };
+  return { setData, makeTimeline, analyzeBpm, analyzeOffsetPhase, analyzeOffsetTimeline, analyzeChartOffset, estimateOffset };
 })();
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
@@ -476,7 +573,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
     try {
       if (m.cmd === 'load') { Analysis.setData(m.channels, m.sampleRate); self.postMessage({ id: m.id, result: true }); }
       else if (m.cmd === 'bpm') self.postMessage({ id: m.id, result: Analysis.analyzeBpm() });
-      else if (m.cmd === 'offset') self.postMessage({ id: m.id, result: Analysis.estimateOffset(m.bpm, m.rangeMs, p => self.postMessage({ id: m.id, progress: p })) });
+      else if (m.cmd === 'offset') self.postMessage({ id: m.id, result: Analysis.estimateOffset(m.bpm, m.changes, m.rangeMs, p => self.postMessage({ id: m.id, progress: p })) });
     } catch (err) { self.postMessage({ id: m.id, error: String(err && err.message || err) }); }
   };
 }
@@ -546,7 +643,7 @@ function call(cmd, data, onProgress, transfer) {
         const a = local();
         if (cmd === 'load') { a.setData(data.channels, data.sampleRate); resolve(true); }
         else if (cmd === 'bpm') resolve(a.analyzeBpm());
-        else resolve(a.estimateOffset(data.bpm, data.rangeMs));
+        else resolve(a.estimateOffset(data.bpm, data.changes, data.rangeMs));
       } catch (err) { reject(err); }
     }, 30));
   }
@@ -558,6 +655,7 @@ const $ = id => document.getElementById(id);
 const BLOCK = 64;
 let audio = null;      // { buffer, rate, length, channels, minB, maxB, peak, firstSound }
 let bpm = null, offset = null, estimated = null;  // offset は拍0のサンプル位置（小数のまま持つ）
+let changes = [], lastResult = null;  // changes は { beat: 拍0から数えた位置, bpm }
 let busy = false;
 const view = { start: 0, dur: 10 };
 
@@ -578,6 +676,7 @@ async function loadFile(file) {
   busy = true; audio = null; bpm = offset = estimated = null;
   enable('stepBpm', false); enable('stepOffset', false); enable('stepAlign', false);
   $('bpmChips').innerHTML = ''; setStatus($('offsetStatus'), ''); $('offsetDetail').textContent = '';
+  changes = []; renderChanges(); lastResult = null; $('heatWrap').hidden = true; $('segments').innerHTML = '';
   $('fileInfo').textContent = `${file.name} を読み込み中…`;
   try {
     const bytes = await file.arrayBuffer();
@@ -648,12 +747,13 @@ async function runOffset() {
   const value = parseFloat($('bpm').value);
   if (busy || !audio) return;
   if (!(value >= 20 && value <= 400)) { setStatus($('offsetStatus'), 'BPMは20〜400の数で入力してください。', true); enable('stepOffset', true); return; }
+  if (changes.some(isBad)) { setStatus($('offsetStatus'), 'BPM変化の表に、直していない欄があります。', true); enable('stepOffset', true); return; }
   busy = true; setButtons();
   enable('stepOffset', true);
   setStatus($('offsetStatus'), 'オフセットを推定中… <progress id="prog" max="1" value="0"></progress>');
   try {
     const t0 = performance.now();
-    const r = await call('offset', { bpm: value, rangeMs: 50 }, p => { const el = $('prog'); if (el) el.value = p; });
+    const r = await call('offset', { bpm: value, changes: validChanges(), rangeMs: 50 }, p => { const el = $('prog'); if (el) el.value = p; });
     bpm = value;
     if (!r.coarse.length) { setStatus($('offsetStatus'), '拍がはっきりしないため、オフセットを推定できませんでした。', true); busy = false; setButtons(); return; }
     const sp = r.spectral, refined = sp && sp.candidates.length;
@@ -670,6 +770,7 @@ async function runOffset() {
     }
     updateOffsetFields();
     enable('stepAlign', true);
+    showAnalysis(r);
     fitBars(audio.firstSound);
   } catch (err) {
     setStatus($('offsetStatus'), 'オフセットの推定に失敗しました：' + escapeHtml(err.message), true);
@@ -688,6 +789,7 @@ function updateOffsetFields(except) {
   if (except !== 'offSec') $('offSec').value = (offset / audio.rate).toFixed(6);
   if (except !== 'offSmp') $('offSmp').value = Math.round(offset);
   if (except !== 'offMs') $('offMs').value = (offset / audio.rate * 1000).toFixed(2);
+  updateHints();
 }
 $('offSec').addEventListener('input', e => { const v = parseFloat(e.target.value); if (isFinite(v)) { offset = v * audio.rate; updateOffsetFields('offSec'); drawWave(); } });
 $('offSmp').addEventListener('input', e => { const v = parseFloat(e.target.value); if (isFinite(v)) { offset = v; updateOffsetFields('offSmp'); drawWave(); } });
@@ -706,6 +808,102 @@ document.querySelectorAll('[data-shift]').forEach(b => b.onclick = () => {
 $('bpb').addEventListener('input', drawWave);
 const beatsPerBar = () => Math.max(1, Math.min(16, parseInt($('bpb').value) || 4));
 
+
+// ---- BPM変化の表 ----
+function isBad(c) { return !(isFinite(c.beat) && c.beat > 0) || !(c.bpm >= 20 && c.bpm <= 400); }
+function validChanges() { return changes.filter(c => !isBad(c)).sort((a, b) => a.beat - b.beat); }
+function timeline() { return local().makeTimeline(bpm || parseFloat($('bpm').value) || 120, validChanges()); }
+function renderChanges() {
+  const body = $('changeTable').tBodies[0];
+  body.innerHTML = '';
+  changes.forEach((c, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><input type="number" step="1" min="0" class="beat"> 拍目から</td><td><input type="number" step="0.01" min="20" max="400" class="bpmIn"></td><td class="hint"></td><td><button>削除</button></td>';
+    const [beatIn, bpmIn] = tr.querySelectorAll('input');
+    beatIn.value = c.beat; bpmIn.value = c.bpm;
+    const update = () => { c.beat = parseFloat(beatIn.value); c.bpm = parseFloat(bpmIn.value); beatIn.classList.toggle('bad', !(c.beat > 0)); bpmIn.classList.toggle('bad', !(c.bpm >= 20 && c.bpm <= 400)); updateHints(); drawWave(); };
+    beatIn.oninput = bpmIn.oninput = update;
+    tr.querySelector('button').onclick = () => { changes.splice(i, 1); renderChanges(); drawWave(); };
+    body.appendChild(tr);
+    update();
+  });
+  updateHints();
+}
+function updateHints() {
+  const rows = $('changeTable').tBodies[0].rows, tl = audio ? timeline() : null;
+  changes.forEach((c, i) => { if (rows[i]) rows[i].querySelector('.hint').textContent = !isBad(c) && tl && offset !== null ? '= ' + (offset / audio.rate + tl.secondsAt(c.beat)).toFixed(3) + ' 秒' : ''; });
+  const bad = changes.some(isBad);
+  setStatus($('changeStatus'), bad ? '赤い欄を直してください。拍の位置は0より大きく、BPMは20〜400です。' : '', bad);
+  $('addChangeAtCursor').disabled = !(audio && offset !== null);
+}
+$('addChange').onclick = () => {
+  const v = validChanges(), last = v[v.length - 1];
+  changes.push({ beat: (last ? last.beat : 0) + 8 * beatsPerBar(), bpm: last ? last.bpm : parseFloat($('bpm').value) || 120 });
+  renderChanges(); drawWave();
+  const ins = $('changeTable').querySelectorAll('input.beat'); ins[ins.length - 1].focus();
+};
+$('addChangeAtCursor').onclick = () => {
+  const tl = timeline(), beat = Math.round(tl.beatAt((playing ? currentPos() : cursor) - offset / audio.rate));
+  if (beat <= 0) { setStatus($('changeStatus'), '再生位置が拍0より前です。波形をクリックして、テンポが変わる位置を選んでください。', true); return; }
+  changes.push({ beat, bpm: tl.boundaries[tl.segAtBeat(beat)].bpm });
+  renderChanges(); drawWave();
+  const ins = $('changeTable').querySelectorAll('input.bpmIn'); ins[ins.length - 1].focus();
+};
+
+// ---- 解析結果（スペクトログラムと区間ごとのずれ） ----
+const signed = v => { const r = Math.round(v * 10) / 10; return (r > 0 ? '+' : r < 0 ? '−' : '±') + Math.abs(r).toFixed(1); };
+function showAnalysis(r) {
+  const sp = r.spectral;
+  lastResult = sp && sp.columns && sp.columns.length ? sp : null;
+  $('heatWrap').hidden = !lastResult;
+  if (lastResult) drawHeat(lastResult);
+  const segs = sp && sp.biasMs !== null ? sp.segments : [];
+  if (segs.length > 1) {
+    const rows = segs.map(g => {
+      const d = g.biasMs === null ? null : g.biasMs - sp.biasMs;
+      return '<tr><td class="num">' + g.startBeat + '</td><td class="num">' + g.bpm + '</td><td class="num' + (d !== null && Math.abs(d) > 2 ? ' off' : '') + '">' + (d === null ? '—' : signed(d) + ' ms') + '</td><td class="num">' + (d === null ? '—' : Math.round(g.agreement * 100) + '%') + '</td><td class="num">' + g.beats + '</td></tr>';
+    }).join('');
+    $('segments').innerHTML = '<table><thead><tr><th>開始の拍</th><th>BPM</th><th>区間のずれ</th><th>一致度</th><th>集計した拍</th></tr></thead><tbody>' + rows + '</tbody></table><p class="note">区間のずれは、推定したオフセットで引いた拍の線からのずれです（正は音が早い）。1つの区間だけ2msを超えてずれているときは、その区間の開始位置かBPMを見直してください。</p>';
+  } else $('segments').innerHTML = '';
+}
+const HEAT_COLORS = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]];
+function drawHeat(res) {
+  const canvas = $('heat'), ctx = canvas.getContext('2d');
+  const left = 80, top = 55, width = 960, height = 330;
+  canvas.width = 1100; canvas.height = 465;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const cols = res.columns, first = cols[0].beat, last = cols[cols.length - 1].beat, R = res.rangeMs;
+  const span = Math.max(1, last - first + res.stride);
+  const x = beat => left + (beat - first) / span * width, y = bias => top + (R - bias) / (2 * R) * height;
+  const raster = document.createElement('canvas');
+  raster.width = cols.length; raster.height = 2 * R + 1;
+  const rc = raster.getContext('2d'), px = rc.createImageData(raster.width, raster.height);
+  cols.forEach((c, col) => c.values.forEach((v, row) => {
+    const scaled = Math.sqrt(v) * 4, idx = Math.min(3, Math.floor(scaled)), mix = scaled - idx, o = (row * raster.width + col) * 4;
+    for (let ch = 0; ch < 3; ch++) px.data[o + ch] = HEAT_COLORS[idx][ch] * (1 - mix) + HEAT_COLORS[idx + 1][ch] * mix;
+    px.data[o + 3] = 255;
+  }));
+  rc.putImageData(px, 0, 0);
+  ctx.fillStyle = '#440154'; ctx.fillRect(left, top, width, height);
+  ctx.imageSmoothingEnabled = false;
+  cols.forEach((c, col) => ctx.drawImage(raster, col, 0, 1, raster.height, x(c.beat), top, width * res.stride / span + 0.3, height));
+  ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.moveTo(left, y(0)); ctx.lineTo(left + width, y(0)); ctx.stroke();
+  for (const g of res.segments) { if (g.startBeat <= first || g.startBeat > last) continue; ctx.beginPath(); ctx.moveTo(x(g.startBeat), top); ctx.lineTo(x(g.startBeat), top + height); ctx.stroke(); }
+  ctx.setLineDash([]);
+  if (res.biasMs !== null) { ctx.strokeStyle = '#ef3038'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(left, y(res.biasMs)); ctx.lineTo(left + width, y(res.biasMs)); ctx.stroke(); }
+  ctx.strokeStyle = '#242424'; ctx.lineWidth = 1; ctx.strokeRect(left, top, width, height);
+  ctx.fillStyle = '#242424'; ctx.font = '22px sans-serif'; ctx.textAlign = 'right';
+  for (const b of [-R, -R / 2, 0, R / 2, R]) ctx.fillText((b > 0 ? '+' : '') + b, left - 10, y(b) + 7);
+  ctx.textAlign = 'center';
+  for (let t = 0; t <= 5; t++) { const beat = first + (last - first) * t / 5; ctx.fillText(String(Math.round(beat)), x(beat) + width / span / 2, top + height + 27); }
+  ctx.fillText('拍', left + width / 2, 448);
+  ctx.save(); ctx.translate(24, top + height / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('ずれ（ms、上ほど音が早い）', 0, 0); ctx.restore();
+  ctx.font = '25px sans-serif';
+  ctx.fillText(res.biasMs === null ? '拍の手がかりが足りません' : '赤線 ' + signed(res.biasMs) + ' ms ・ 一致度 ' + Math.round(res.agreement * 100) + '%', left + width / 2, 32);
+}
+$('saveHeat').onclick = () => { const a = document.createElement('a'); a.href = $('heat').toDataURL('image/png'); a.download = 'offset-spectrogram.png'; a.click(); };
+
 // ---- 波形 ----
 const cv = $('wave');
 function color(name) { return getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim(); }
@@ -718,10 +916,11 @@ function clampView() {
 function fitInitialView() { view.start = 0; view.dur = Math.min(duration(), 10); clampView(); }
 function fitBars(around) {
   if (!bpm || offset === null) return;
-  const spb = 60 / bpm, off = offset / audio.rate, barSec = spb * beatsPerBar();
-  const k = Math.floor((around - off) / barSec);
-  view.dur = barSec * 4 + spb;
-  view.start = off + k * barSec - spb / 2;
+  const tl = timeline(), off = offset / audio.rate, bpb = beatsPerBar();
+  const barBeat = Math.floor(tl.beatAt(around - off) / bpb) * bpb;
+  const t0 = tl.secondsAt(barBeat), spb = 60 / tl.boundaries[tl.segAtBeat(barBeat)].bpm;
+  view.dur = tl.secondsAt(barBeat + 4 * bpb) - t0 + spb;
+  view.start = off + t0 - spb / 2;
   clampView(); drawWave();
 }
 $('zoomIn').onclick = () => zoom(0.5, 0.5);
@@ -776,23 +975,31 @@ function drawWave() {
   }
   // 拍・小節の線
   if (bpm && offset !== null) {
-    const spb = 60 / bpm, off = offset / rate, bpb = beatsPerBar();
+    const tl = timeline(), off = offset / rate, bpb = beatsPerBar();
+    const spb = 60 / tl.boundaries[tl.segAtSec(view.start + view.dur / 2 - off)].bpm;
     const pxBeat = spb / view.dur * W, pxBar = pxBeat * bpb;
-    const kA = Math.ceil((view.start - off) / spb), kB = Math.floor((view.start + view.dur - off) / spb);
+    const kA = Math.ceil(tl.beatAt(view.start - off) - 1e-9), kB = Math.floor(tl.beatAt(view.start + view.dur - off) + 1e-9);
     const barStep = pxBar >= 28 ? 1 : Math.ceil(28 / pxBar);
     c.font = '11px system-ui'; c.textAlign = 'left';
     if (kB - kA < 50000) for (let k = kA; k <= kB; k++) {
       const inBar = ((k % bpb) + bpb) % bpb, bar = Math.floor(k / bpb);
       if (inBar !== 0 && pxBeat < 5) continue;
       if (inBar === 0 && pxBeat < 5 && bar % barStep !== 0 && k !== 0) continue;
-      const x = Math.round(xOf(off + k * spb)) + 0.5;
+      const x = Math.round(xOf(off + tl.secondsAt(k))) + 0.5;
       c.strokeStyle = k === 0 ? color('zero') : inBar === 0 ? color('bar') : color('beat');
       c.lineWidth = k === 0 ? 2.5 : inBar === 0 ? 1.8 : 1;
       c.setLineDash(k < 0 ? [4, 4] : []);
       c.beginPath(); c.moveTo(x, top); c.lineTo(x, H); c.stroke();
       if (inBar === 0 && bar % barStep === 0) { c.fillStyle = k === 0 ? color('zero') : color('ink'); c.fillText(k === 0 ? '拍0（1小節目）' : String(bar + 1), x + 3, 12); }
     }
-    c.setLineDash([]);
+    c.setLineDash([3, 3]); c.strokeStyle = color('chg'); c.fillStyle = color('chg'); c.lineWidth = 1.5; c.textAlign = 'left';
+    for (let i = 1; i < tl.boundaries.length; i++) {
+      const x = Math.round(xOf(off + tl.sec[i])) + 0.5;
+      if (x < 0 || x > W) continue;
+      c.beginPath(); c.moveTo(x, top); c.lineTo(x, H); c.stroke();
+      c.fillText('BPM ' + tl.boundaries[i].bpm, x + 3, top + 14);
+    }
+    c.setLineDash([]); c.lineWidth = 1;
   }
   // 再生位置
   const pos = playing ? currentPos() : cursor;
@@ -839,10 +1046,10 @@ function schedule() {
   if (!playing) return;
   const until = currentPos() + 0.2;
   if ($('metro').checked && bpm && offset !== null) {
-    const spb = 60 / bpm, off = offset / audio.rate, bpb = beatsPerBar();
+    const tl = timeline(), off = offset / audio.rate, bpb = beatsPerBar();
     const from = Math.max(schedSong, currentPos());
-    for (let k = Math.ceil((from - off) / spb - 1e-9); off + k * spb < until; k++) {
-      const t = off + k * spb;
+    for (let k = Math.ceil(tl.beatAt(from - off) - 1e-9); off + tl.secondsAt(k) < until; k++) {
+      const t = off + tl.secondsAt(k);
       if (t < from) continue;
       click(playAt + (t - playFrom), ((k % bpb) + bpb) % bpb === 0);
     }
